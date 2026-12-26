@@ -1,5 +1,6 @@
 import streamlit as st
 import textwrap
+import os
 
 st.set_page_config(page_title="प्रगृह्यविश्लेषकः", page_icon="📜", layout="wide")
 
@@ -136,6 +137,70 @@ SUTRAS = [
 }
 ]
 
+# Explicit, source-grounded prakriya sequences. These show rule application/classification,
+# not invented full stem-and-affix derivations where the Kāśikā does not provide them.
+PRAKRIYA_STEPS = {
+    "1.1.11": [
+        ("१. रूपपरीक्षा | Identify the form", "दत्तं शब्दरूपं गृह्यते।", "Take the cited form as the input.", "നൽകിയിരിക്കുന്ന പദരൂപം ആദ്യം സ്വീകരിക്കുക."),
+        ("२. वचनपरीक्षा | Check number", "रूपं द्विवचनम् अस्ति वा इति परीक्ष्यते।", "Confirm that the form is dual; a merely similar final vowel is not enough.", "രൂപം ദ്വിവചനമാണോ എന്ന് ഉറപ്പാക്കുക; അന്ത്യസ്വരം മാത്രം മതിയല്ല."),
+        ("३. अन्त्यस्वरपरीक्षा | Check ending", "अन्ते ईत्, ऊत् अथवा एत् अस्ति वा इति पश्येत्।", "Check whether the form ends in ī, ū or e.", "അവസാനത്തിൽ ഈ, ഊ, ഏ എന്നിവയിൽ ഒന്നുണ്ടോ എന്ന് പരിശോധിക്കുക."),
+        ("४. संज्ञाविधानम् | Assign the designation", "द्विवचनत्वे तथा निर्दिष्टस्वरान्तत्वे सत्यां प्रगृह्यसंज्ञा भवति।", "If both conditions are met, assign Pragṛhya-saṃjñā. This classifies the form; it does not derive its stem and ending.", "രണ്ട് നിബന്ധനകളും ശരിയെങ്കിൽ പ്രഗൃഹ്യസഞ്ജ്ഞ നൽകുക. ഇത് രൂപത്തെ വർഗ്ഗീകരിക്കുന്നതാണ്; ധാതു-പ്രത്യയങ്ങളാൽ രൂപം നിർമ്മിക്കുന്നതല്ല."),
+        ("५. प्रतिदृष्टान्तपरीक्षा | Test exclusions", "वृक्षावत्र इत्यादि ईदूदेत्-अन्तत्वाभावात्, कुमार्यत्र इत्यादि द्विवचनाभावात् न गृह्यन्ते।", "Compare the Kāśikā's exclusions: वृक्षावत्र lacks the specified ending; कुमार्यत्र is not dual.", "കാശികയിലെ ഒഴിവാക്കലുകളുമായി താരതമ്യം ചെയ്യുക: वृक्षावत्र-ൽ നിർദ്ദിഷ്ട അന്ത്യസ്വരമില്ല; कुमार्यत्र ദ്വിവചനമല്ല.")
+    ],
+    "1.1.12": [
+        ("१. शब्दसम्बन्धः | Identify the lexeme", "रूपम् अदस्-शब्दसम्बद्धम् अस्ति वा इति निश्चित्यते।", "Establish that the form belongs to or is associated with अदस्.", "രൂപം അദസ് എന്ന സർവ്വനാമവുമായി ബന്ധപ്പെട്ടതാണെന്ന് ഉറപ്പാക്കുക."),
+        ("२. मकारनिर्णयः | Locate the m", "काशिकाव्याख्यायां निर्दिष्टः अदस्-सम्बन्धी मकारः परीक्ष्यते।", "Identify the m referred to in the Kāśikā's explanation.", "കാശിക വിശദീകരിക്കുന്ന അദസ്-ബന്ധമുള്ള മകാരം തിരിച്ചറിയുക."),
+        ("३. परत्वपरीक्षा | Check what follows", "तस्मात् मकारात् परम् ईदूदेत् अस्ति वा इति पश्येत्।", "Check whether the relevant ī/ū/e element occurs after that m.", "ആ മകാരത്തിന് ശേഷം നിർദ്ദിഷ്ട ഈ/ഊ/ഏ രൂപമുണ്ടോ എന്ന് പരിശോധിക്കുക."),
+        ("४. संज्ञा | Apply the rule", "सम्बन्धः, मकारः, परत्वं च सिद्धे प्रगृह्यसंज्ञा विधीयते।", "Only when the lexical relation and positional condition are met, assign Pragṛhya-saṃjñā.", "പദബന്ധവും സ്ഥാനനിബന്ധനയും ശരിയായാൽ മാത്രം പ്രഗൃഹ്യസഞ്ജ്ഞ നൽകുക."),
+        ("५. पाठसीमा | Respect the source", "अमी, अमू इति उदाहरणे; एकारस्य उदाहरणं नास्तीति काशिका।", "The passage gives अमी and अमू; it says no e-example is available. Do not invent one.", "അമീ, അമൂ എന്നിവയാണ് ഉദാഹരണങ്ങൾ. ഏകാരത്തിന് ഉദാഹരണമില്ലെന്ന് കാശിക പറയുന്നു; പുതിയത് ഊഹിച്ച് ചേർക്കരുത്.")
+    ],
+    "1.1.13": [
+        ("१. छान्दससन्दर्भः | Establish Vedic context", "७.१.३९ इत्यस्य सुपामादेशः छन्दसि इति पूर्वसन्दर्भः स्वीक्रियते।", "Start from the Vedic substitution context cited as 7.1.39.", "७.१.३९-ൽ പറയുന്ന ഛന്ദസ്സിലെ സുബ്-ആദേശസന്ദർഭം ആദ്യം സ്വീകരിക്കുക."),
+        ("२. आदेशरूपम् | Identify the substitute", "काशिकया शे इत्यस्य शि-रूपेण व्याख्या क्रियते।", "The Kāśikā explains शे as the śi substitute in this context.", "ഈ സന്ദർഭത്തിലെ ശേ എന്നതിനെ ശി ആദേശമായി കാശിക വിശദീകരിക്കുന്നു."),
+        ("३. संज्ञा | Assign Pragṛhya", "एतत् शि-रूपं प्रगृह्यसंज्ञं भवति।", "The resulting śi-form receives Pragṛhya-saṃjñā.", "ഫലമായ ശി രൂപത്തിന് പ്രഗൃഹ്യസഞ്ജ്ഞ ലഭിക്കുന്നു."),
+        ("४. पाठभेदविवेकः | Separate textual status", "अस्मे इन्द्राबृहस्पती इति छान्दसमुदाहरणम्; अन्यानि लौकिकानुकरणानि इति काशिका।", "Keep the Vedic citation distinct from forms the Kāśikā calls ordinary imitation.", "വൈദിക ഉദാഹരണത്തെ കാശിക ലൗകികാനുകരണം എന്ന് പറയുന്ന മറ്റു രൂപങ്ങളിൽ നിന്ന് വേർതിരിക്കുക.")
+    ],
+    "1.1.14": [
+        ("१. निपातत्वम् | Check part of speech", "प्रथमं पदं निपातः अस्ति वा इति परीक्ष्यते।", "First establish that the item is a nipāta/indeclinable particle.", "ആദ്യം അത് നിപാതമാണോ എന്ന് പരിശോധിക്കുക."),
+        ("२. एकाच्त्वम् | Count vowels", "तस्मिन् एकः अच् एव अस्ति वा इति पश्येत्।", "Check that it is एकाच्: it contains one vowel.", "അതിൽ ഒരേയൊരു അച്ച് (സ്വരം) മാത്രമാണോ എന്ന് പരിശോധിക്കുക."),
+        ("३. आङ्-वर्जनम् | Apply the exclusion", "आङ्-रूपं न भवेत्।", "Exclude आङ्, as required by the sūtra.", "സൂത്രപ്രകാരം ആങ് ഒഴിവാക്കണം."),
+        ("४. संज्ञा | Assign the designation", "निपातत्वे, एकाच्त्वे, अनाङ्त्वे च प्रगृह्यसंज्ञा।", "Assign Pragṛhya-saṃjñā only when all three tests pass.", "മൂന്ന് പരിശോധനകളും ശരിയായാൽ മാത്രം പ്രഗൃഹ്യസഞ്ജ്ഞ നൽകുക."),
+        ("५. निषेधपरीक्षा | Check counterexamples", "चकारात्र इत्यादि निपातत्वाभावात्; प्राग्नये इत्यादि एकाच्त्वाभावात् न गृह्यते।", "Use the Kāśikā's counterexamples to test the nipāta and one-vowel conditions.", "നിപാതത്വവും ഏകാച്ത്വവും പരിശോധിക്കാൻ കാശികയിലെ പ്രതിദൃഷ്ടാന്തങ്ങൾ ഉപയോഗിക്കുക.")
+    ],
+    "1.1.15": [
+        ("१. अनुवृत्तिः | Carry forward the context", "पूर्वसूत्रात् निपात इति वर्तते।", "Carry forward the condition that the item is a nipāta.", "മുൻസൂത്രത്തിൽ നിന്നുള്ള നിപാതം എന്ന നിബന്ധന ഇവിടെ തുടരുന്നു."),
+        ("२. ओकारान्तता | Check the ending", "ओकारेण तदन्तविधिः; ओदन्तो निपातः परीक्ष्यते।", "Apply the o-ending condition to the nipāta.", "നിപാതത്തിന്റെ അവസാനം ഓകാരമാണോ എന്ന് പരിശോധിക്കുക."),
+        ("३. संज्ञा | Assign Pragṛhya", "ओदन्तस्य निपातस्य प्रगृह्यसंज्ञा भवति।", "An o-ending nipāta receives Pragṛhya-saṃjñā.", "ഓകാരാന്തമായ നിപാതത്തിന് പ്രഗൃഹ്യസഞ്ജ്ഞ ലഭിക്കുന്നു."),
+        ("४. उदाहरणे | Check examples", "आहो, उताहो इति काशिकोदाहरणे।", "The Kāśikā gives आहो and उताहो.", "കാശിക ആഹോ, ഉതാഹോ എന്നീ ഉദാഹരണങ്ങൾ നൽകുന്നു.")
+    ],
+    "1.1.16": [
+        ("१. सम्बोधनम् | Identify vocative", "ओकारः सम्बुद्धिनिमित्तः अस्ति वा इति परीक्ष्यते।", "Check that the o is caused by the vocative form of address.", "ഓകാരം സംബോധനരൂപം കൊണ്ടാണോ വന്നത് എന്ന് പരിശോധിക്കുക."),
+        ("२. शाकल्यमतम् | Apply the stated view", "शाकल्याचार्यस्य मतेन विकल्पः स्वीक्रियते।", "The Kāśikā presents this according to Śākalya's view; the mention allows optionality.", "ശാകല്യന്റെ മതപ്രകാരം ഐച്ഛികത അംഗീകരിക്കുന്നു."),
+        ("३. इत्-परत्वम् | Check following sound", "अनार्षे इतिशब्दे परतः स्थितिः अपेक्ष्यते।", "The relevant following context is non-Vedic/non-ṛṣi usage before इति.", "അനാർഷമായ ഇതി എന്നതിനു മുമ്പുള്ള സ്ഥിതി പരിശോധിക്കുക."),
+        ("४. संज्ञा | Assign Pragṛhya", "एतेषु शर्तेषु सिद्धेषु सम्बुद्धिनिमित्तः ओकारः प्रगृह्यसंज्ञकः।", "When the stated conditions hold, the vocative o receives Pragṛhya-saṃjñā.", "നിബന്ധനകൾ ശരിയായാൽ സംബോധനത്തിലെ ഓകാരത്തിന് പ്രഗൃഹ്യസഞ്ജ്ഞ നൽകുക."),
+        ("५. विकल्परूपाणि | Compare forms", "वायो इति, वायविति इति विकल्परूपे काशिकया दर्शिते।", "Compare वायो and वायव् as the alternatives cited by the Kāśikā.", "കാശിക പറയുന്ന വായോ, വായവ് എന്നീ ഐച്ഛികരൂപങ്ങൾ താരതമ്യം ചെയ്യുക.")
+    ],
+    "1.1.17": [
+        ("१. अनुवृत्तिः | Carry forward conditions", "शाकल्यस्य, इतौ, अनार्षे इति पूर्वसूत्रात् अनुवर्तते।", "Carry forward Śākalya's view, the following इति context, and non-Vedic usage.", "ശാകല്യന്റെ മതം, ഇതി-സന്ദർഭം, അനാർഷപ്രയോഗം എന്നീ മുൻനിബന്ധനകൾ തുടരുന്നു."),
+        ("२. पदनिर्णयः | Identify उञ्", "उञ् इति निपातः परीक्ष्यते।", "Identify the particle उञ्.", "ഉഞ് എന്ന നിപാതം തിരിച്ചറിയുക."),
+        ("३. इतौ स्थितिः | Check context", "अनार्षे इतिशब्दे परतः उञ् अस्ति वा इति पश्येत्।", "Check that उञ् occurs before इति in the specified non-Vedic context.", "നിർദ്ദിഷ്ട അനാർഷസന്ദർഭത്തിൽ ഉഞ് ഇതിക്ക് മുമ്പാണോ എന്ന് പരിശോധിക്കുക."),
+        ("४. संज्ञा | Assign designation", "शाकल्यस्य मतेन उञः प्रगृह्यसंज्ञा भवति।", "According to Śākalya, उञ् receives Pragṛhya-saṃjñā; the rule is optional in this account.", "ശാകല്യന്റെ മതപ്രകാരം ഉഞിന് പ്രഗൃഹ്യസഞ്ജ്ഞ ലഭിക്കുന്നു; ഇവിടെ അത് ഐച്ഛികമാണ്.")
+    ],
+    "1.1.18": [
+        ("१. पूर्वप्रसङ्गः | Carry forward context", "उञः, इतौ, अनार्षे इति पूर्वसूत्रस्य प्रसङ्गः अनुवर्तते।", "Carry forward the उञ् + इति + non-Vedic context from the preceding rules.", "മുൻസൂത്രങ്ങളിലെ ഉഞ് + ഇതി + അനാർഷസന്ദർഭം തുടരുന്നു."),
+        ("२. आदेशः | Apply substitution", "उञः स्थाने ऊँ इति आदेशः भवति।", "The Kāśikā describes ऊँ as the substitute for उञ् in this context.", "ഈ സന്ദർഭത്തിൽ ഉഞിന് പകരം ഊँ എന്ന ആദേശം വരുന്നു."),
+        ("३. आदेशलक्षणम् | Record features", "आदेशः दीर्घः अनुनासिकश्च।", "Record the substitute's two stated features: long and nasalised.", "ആദേശത്തിന്റെ രണ്ട് സവിശേഷതകൾ രേഖപ്പെടുത്തുക: ദീർഘവും അനുനാസികവും."),
+        ("४. संज्ञा तथा विकल्पः | Designation and optionality", "ऊँ-आदेशः प्रगृह्यसंज्ञकः; शाकल्यग्रहणात् विकल्पेन अन्ये रूपे अपि।", "The substitute receives Pragṛhya-saṃjñā; Śākalya's optionality means alternatives remain. The transmitted middle form is textually uncertain.", "ആദേശത്തിന് പ്രഗൃഹ്യസഞ്ജ്ഞ ലഭിക്കുന്നു; ശാകല്യന്റെ ഐച്ഛികത മൂലം മറ്റു രൂപങ്ങളും നിലനിൽക്കും. നടുവിലെ രൂപത്തിന്റെ പാഠം സംശയാസ്പദമാണ്.")
+    ],
+    "1.1.19": [
+        ("१. पूर्वनिवृत्तिः | Drop inherited conditions", "शाकल्यस्य, इतौ, अनार्षे इति पूर्वनियमाः अत्र निवर्तन्ते।", "The Kāśikā explicitly says the conditions from the preceding rules cease here.", "മുൻസൂത്രങ്ങളിലെ ശാകല്യൻ, ഇതി, അനാർഷം എന്നീ നിബന്ധനകൾ ഇവിടെ അവസാനിക്കുന്നു."),
+        ("२. अन्त्यस्वरः | Check ending", "शब्दरूपम् ईदन्तं वा ऊदन्तं वा भवेत्।", "The form must end in ī or ū.", "പദരൂപം ഈകാരാന്തമോ ഊകാരാന്തമോ ആയിരിക്കണം."),
+        ("३. अर्थपरीक्षा | Check locative meaning", "रूपं सप्तम्यर्थे वर्तमानम् अस्ति वा इति परीक्ष्यते।", "Confirm that the form is used in the locative sense; surface ending alone is insufficient.", "രൂപം സപ്തമ്യർത്ഥത്തിൽ ഉപയോഗിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക; അന്ത്യസ്വരം മാത്രം മതിയല്ല."),
+        ("४. संज्ञा | Assign Pragṛhya", "ईदन्तत्वे/ऊदन्तत्वे तथा सप्तम्यर्थे सति प्रगृह्यसंज्ञा।", "If both the ending and locative-meaning conditions hold, assign Pragṛhya-saṃjñā.", "അന്ത്യസ്വരവും സപ്തമ്യർത്ഥവും ശരിയെങ്കിൽ പ്രഗൃഹ്യസഞ്ജ്ഞ നൽകുക."),
+        ("५. काशिकाप्रदर्शितरूपाणि | Follow the cited analysis", "मामक्याम् इति प्राप्ते मामकी; तन्वाम् इति प्राप्ते तनू इति काशिका दर्शयति।", "The Kāśikā discusses the expected forms मामक्याम् and तन्वाम् and the cited forms मामकी and तनू. It separately notes the ड substitution after अग्नि.", "മാമക്യാം, തന്വാം എന്നീ പ്രതീക്ഷിതരൂപങ്ങളും മാമകീ, തനൂ എന്നീ ഉദ്ധരിച്ച രൂപങ്ങളും കാശിക ചർച്ച ചെയ്യുന്നു. അഗ്നിക്ക് ശേഷമുള്ള ഡ്-ആദേശം വേറെയും പറയുന്നു.")
+    ]
+}
+
 st.markdown(f"""
 <div class="hero">
 <h1>प्रगृह्यविश्लेषकः</h1>
@@ -185,11 +250,21 @@ with tabs[1]:
     num = st.selectbox("Choose a sūtra", nums, key="prakriya_select")
     item = next(x for x in SUTRAS if x["number"] == num)
     st.markdown(f'<div class="panel"><div class="sutra">{item["sutra"]}</div><b>{item["number"]}</b></div>', unsafe_allow_html=True)
+    st.markdown("### क्रमिकप्रक्रिया | Step-by-step rule application")
+    for idx, (heading, sa_step, en_step, ml_step) in enumerate(PRAKRIYA_STEPS[num], start=1):
+        with st.container(border=True):
+            st.markdown(f"**{heading}**")
+            x, y, z = st.tabs(["संस्कृतम्", "English", "മലയാളം"])
+            with x: st.write(sa_step)
+            with y: st.write(en_step)
+            with z: st.write(ml_step)
+    st.markdown("### काशिकायाः विस्तृतप्रक्रियाटिप्पणी | Source-based process note")
     a,b,c = st.tabs(["संस्कृतम्","English","മലയാളം"])
     with a: st.write(item["prakriya"])
     with b: st.write(item["prakriya_en"])
     with c: st.write(item["prakriya_ml"])
-    st.warning("सीमा: एषा व्याख्यात्मक-प्रक्रिया अस्ति, पूर्णा धातुपाठ-प्रत्यय-आधारित-स्वचालित-प्रक्रिया न। यत्र स्रोतः पूर्णां प्रक्रिया न ददाति, तत्र तद् स्पष्टतया सूचितम्।")
+    st.info("महत्त्वपूर्णम्: अत्र क्रमिकाः चरणाः सूत्रस्य शर्तानां परीक्षणं तथा संज्ञा/आदेशप्रयोगं दर्शयन्ति। काशिकया न दत्ताः पूर्णाः धातु-प्रत्यय-व्युत्पत्तयः कल्पिताः न सन्ति।")
+    st.warning("सीमा: एषा नियमाधारित-अध्ययनप्रक्रिया अस्ति, पूर्णा धातुपाठ-प्रत्यय-आधारित-स्वचालित-प्रक्रिया न।")
 
 with tabs[2]:
     st.subheader("लघ्वभ्यासः | Quick knowledge check")
@@ -209,6 +284,19 @@ with tabs[2]:
 with tabs[3]:
     st.subheader("परियोजनायाः परिचयः | About this project")
     st.write("A focused, explainable learning tool for Aṣṭādhyāyī 1.1.11–1.1.19 through the Kāśikā.")
+    st.markdown("### निर्मात्री | About the creator")
+    creator_col, bio_col = st.columns([1, 2], gap="large")
+    with creator_col:
+        if os.path.exists("creator.jpg"):
+            st.image("creator.jpg", caption="Bhadra Thanwangi Varma", use_container_width=True)
+        elif os.path.exists("creator.png"):
+            st.image("creator.png", caption="Bhadra Thanwangi Varma", use_container_width=True)
+        else:
+            st.info("Creator portrait will appear here once creator.jpg or creator.png is added to the GitHub repository.")
+    with bio_col:
+        st.markdown("**Bhadra Thanwangi Varma**")
+        st.write("A Sanskrit grammar student with an academic interest in Pāṇinian Vyākaraṇa, traditional Sanskrit śāstra and computational linguistics. This project was developed to explore how traditional grammatical analysis can be presented through a clear, accessible, trilingual digital learning tool.")
+        st.write("The project brings together the Kāśikā's explanations of the Pragṛhya rules with structured learning notes in Sanskrit, English and Malayalam.")
     st.markdown("""
 **मुख्यविशेषताः | Main features**
 - मूलकाशिकापाठः — original source passage
@@ -221,7 +309,7 @@ with tabs[3]:
 
 This is not a complete Sanskrit parser or a complete implementation of the Aṣṭādhyāyī. The rule explanations are learning aids. Full derivations, disputed readings, Vedic accents and textual variants require checking against the prescribed edition and relevant grammatical sources.
 """)
-    st.caption("Version 2.0 · Python + Streamlit · Sanskrit / English / Malayalam")
+    st.caption("Version 3.0 · Python + Streamlit · Sanskrit / English / Malayalam")
 
 st.divider()
 st.caption("प्रगृह्यविश्लेषकः · Source text supplied for this project; explanations should be checked against the prescribed edition.")
