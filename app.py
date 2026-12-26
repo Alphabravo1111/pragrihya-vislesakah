@@ -211,7 +211,7 @@ st.markdown(f"""
 
 st.info("पाठाधारः: उपयोगकर्त्रा प्रदत्तः काशिकावृत्तिपाठः। व्याख्याः अध्ययनसहायकाः; मूलपाठस्य विकल्पाः न।")
 
-tabs = st.tabs(["सूत्रान्वेषणम् | Sūtra Explorer", "प्रक्रियाविश्लेषणम् | Prakriyā", "अभ्यासः | Quiz", "परियोजना | About"])
+tabs = st.tabs(["सूत्रान्वेषणम् | Sūtra Explorer", "अभ्यासः | Quiz", "परियोजना | About"])
 
 with tabs[0]:
     st.subheader("नव प्रगृह्यसूत्राणि | The nine Pragṛhya Sūtras")
@@ -245,28 +245,6 @@ with tabs[0]:
             st.write(item["modern"])
 
 with tabs[1]:
-    st.subheader("प्रक्रियाविश्लेषणम् | Step-by-step grammatical analysis")
-    nums = [x["number"] for x in SUTRAS]
-    num = st.selectbox("Choose a sūtra", nums, key="prakriya_select")
-    item = next(x for x in SUTRAS if x["number"] == num)
-    st.markdown(f'<div class="panel"><div class="sutra">{item["sutra"]}</div><b>{item["number"]}</b></div>', unsafe_allow_html=True)
-    st.markdown("### क्रमिकप्रक्रिया | Step-by-step rule application")
-    for idx, (heading, sa_step, en_step, ml_step) in enumerate(PRAKRIYA_STEPS[num], start=1):
-        with st.container(border=True):
-            st.markdown(f"**{heading}**")
-            x, y, z = st.tabs(["संस्कृतम्", "English", "മലയാളം"])
-            with x: st.write(sa_step)
-            with y: st.write(en_step)
-            with z: st.write(ml_step)
-    st.markdown("### काशिकायाः विस्तृतप्रक्रियाटिप्पणी | Source-based process note")
-    a,b,c = st.tabs(["संस्कृतम्","English","മലയാളം"])
-    with a: st.write(item["prakriya"])
-    with b: st.write(item["prakriya_en"])
-    with c: st.write(item["prakriya_ml"])
-    st.info("महत्त्वपूर्णम्: अत्र क्रमिकाः चरणाः सूत्रस्य शर्तानां परीक्षणं तथा संज्ञा/आदेशप्रयोगं दर्शयन्ति। काशिकया न दत्ताः पूर्णाः धातु-प्रत्यय-व्युत्पत्तयः कल्पिताः न सन्ति।")
-    st.warning("सीमा: एषा नियमाधारित-अध्ययनप्रक्रिया अस्ति, पूर्णा धातुपाठ-प्रत्यय-आधारित-स्वचालित-प्रक्रिया न।")
-
-with tabs[2]:
     st.subheader("लघ्वभ्यासः | Quick knowledge check")
     questions = [
         {"q":"1.1.11 मध्ये द्वौ मुख्यौ शर्तौ कौ?", "opts":["द्विवचनत्वम् तथा ई/ऊ/ए-अन्तत्वम्","केवलम् ईकारान्तत्वम्","केवलं निपातत्वम्"],"ans":"द्विवचनत्वम् तथा ई/ऊ/ए-अन्तत्वम्","why":"The Kāśikā requires both dual number and the specified final vowel."},
@@ -281,7 +259,7 @@ with tabs[2]:
             if ans == q["ans"]: st.success("Correct. " + q["why"])
             else: st.error("Not quite. " + q["why"])
 
-with tabs[3]:
+with tabs[2]:
     st.subheader("परियोजनायाः परिचयः | About this project")
     st.write("A focused, explainable learning tool for Aṣṭādhyāyī 1.1.11–1.1.19 through the Kāśikā.")
     st.markdown("### निर्मात्री | About the creator")
@@ -301,7 +279,6 @@ with tabs[3]:
 **मुख्यविशेषताः | Main features**
 - मूलकाशिकापाठः — original source passage
 - संस्कृत, English, മലയാളം व्याख्याः — trilingual explanations
-- प्रक्रियाविश्लेषणम् — cautious, source-grounded derivational discussion
 - उदाहरणानि, निषेधाः, शर्ताः — examples, exclusions and conditions
 - लघ्वभ्यासः — interactive quiz
 
@@ -309,7 +286,7 @@ with tabs[3]:
 
 This is not a complete Sanskrit parser or a complete implementation of the Aṣṭādhyāyī. The rule explanations are learning aids. Full derivations, disputed readings, Vedic accents and textual variants require checking against the prescribed edition and relevant grammatical sources.
 """)
-    st.caption("Version 3.0 · Python + Streamlit · Sanskrit / English / Malayalam")
+    st.caption("Version 4.0 · Python + Streamlit · Sanskrit / English / Malayalam")
 
 st.divider()
 st.caption("प्रगृह्यविश्लेषकः · Source text supplied for this project; explanations should be checked against the prescribed edition.")
